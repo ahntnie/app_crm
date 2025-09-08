@@ -1,0 +1,52 @@
+{
+  "name": "ykadmin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "serve": "vue-cli-service serve",
+    "build": "vue-cli-service build",
+    "lint": "vue-cli-service lint",
+    "auto": "npm run build && node ./deploy",
+    "auto1": "node ./deploy"
+  },
+  "dependencies": {
+    "axios": "^0.18.0",
+    "core-js": "^2.6.12",
+    "cos-js-sdk-v5": "^0.5.20",
+    "echarts": "^4.2.0-rc.2",
+    "element-ui": "^2.15.14",
+    "font-awesome.css": "^4.7.2",
+    "html2canvas": "^1.0.0-rc.4",
+    "js-cookie": "^2.2.1",
+    "less-loader": "^4.1.0",
+    "md5": "^2.2.1",
+    "mpvue-calendar": "^2.3.1",
+    "node-rsa": "^1.0.2",
+    "qrcode": "^1.4.4",
+    "qs": "^6.14.0",
+    "tim-js-sdk": "^2.27.6",
+    "tim-upload-plugin": "^1.4.2",
+    "vue": "^2.6.10",
+    "vue-cropper": "^0.4.9",
+    "vue-router": "^3.0.1",
+    "vue-sweetalert2": "^1.6.3",
+    "vue-ueditor-wrap": "^2.4.1",
+    "vuex": "^3.0.1"
+  },
+  "devDependencies": {
+    "@vue/cli-plugin-babel": "^3.2.0",
+    "@vue/cli-plugin-eslint": "^3.2.0",
+    "@vue/cli-service": "^3.2.0",
+    "babel-eslint": "^10.0.1",
+    "eslint": "^6.8.0",
+    "eslint-plugin-vue": "^6.2.2",
+    "hard-source-webpack-plugin": "^0.13.1",
+    "less": "^3.0.4",
+    "less-loader": "^4.1.0",
+    "vue-template-compiler": "^2.6.10"
+  },
+  "description": "## Project setup ``` npm install ```",
+  "main": "",
+  "author": "",
+  "license": "ISC"
+}

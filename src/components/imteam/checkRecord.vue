@@ -1,0 +1,338 @@
+<template>
+  <div>
+    <tableComponents
+      :pagination="{ currentPage, pageSize, total: list.all_num }"
+      @handleCurrentChange="handleCurrentChange"
+      @handleSizeChange="handleSizeChange"
+      @sendUserSearch="getUserSearch"
+      :searchData="userSearchData"
+      @toAdd="add"
+      exportUrl="/api/admin/export/excel_out_user"
+      :isHaveExport="false"
+      :isHaveAdd="false"
+      ref="tableComponents"
+    >
+      <template v-slot:table>
+        <el-table
+          ref="multipleTable"
+          :data="list.data"
+          v-loading="loading"
+          stripe
+          header-row-class-name="head_color"
+          tooltip-effect="dark"
+          style="width: 99.8%"
+        >
+          <!-- @selection-change="handleSelectionChange" -->
+          <!-- <el-table-column
+            type="selection"
+            class="tc"
+            width="35"
+          ></el-table-column> -->
+          <!-- <el-table-column label="同生号" min-width="50" align="center">
+            <template slot-scope="scope">
+              <small>{{ scope.row.tsh || "----" }}</small>
+            </template>
+          </el-table-column> -->
+
+          <el-table-column label="头像" min-width="60" align="center">
+            <template slot-scope="scope">
+              <div class="tc">
+                <img
+                  style="width: 50px; height: 50px"
+                  :src="imgError(scope.row.avatar)"
+                  class="user_img"
+                />
+                <!-- <span>{{ scope.row.rating_cn }}</span> -->
+                <!-- <br /> -->
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="昵称" min-width="50" align="center">
+            <template slot-scope="scope">
+              <small>{{ scope.row.nickname || "----" }}</small>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="群昵称" min-width="60" align="center">
+            <template slot-scope="scope">
+              <small>{{ scope.row.nc || "----" }}</small>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="群成员等级" min-width="80" align="center">
+            <template slot-scope="scope">
+              <small>{{ getUserRating(scope.row.reply_num) }}</small>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="打卡时间" min-width="120" align="center">
+            <template slot-scope="scope">
+              <small>{{ scope.row.created_time | getTimeFormat }}</small>
+            </template>
+          </el-table-column>
+
+          <!-- <el-table-column label="操作" min-width="120">
+            <template slot-scope="scope">
+              <div style="display: flex">
+                <el-button
+                  type="danger"
+                  @click="deleteNew(scope.row.id)"
+                  size="mini"
+                  >删除</el-button
+                >
+              </div>
+            </template>
+          </el-table-column> -->
+        </el-table>
+      </template>
+
+      <template v-slot:footerLeft>
+        <!-- <a class="moreFrozen" @click="delSelection()">批量冻结</a> -->
+        <!-- <a class="moreDel" @click="delSelection()">批量删除</a> -->
+      </template>
+    </tableComponents>
+  </div>
+</template>
+<script>
+import { checkRecordSearch } from "@/assets/js/searchData/searchData"; //引入搜索的数据
+export default {
+  data() {
+    return {
+      collectionsel: "",
+      userSearchData: checkRecordSearch,
+      list: {},
+      allPage: 0,
+      allNum: 0,
+      pageSize: 10,
+      currentPage: 1,
+      searchAll: {},
+      loading: false,
+      id: "",
+      // currentPage
+    };
+  },
+  components: {},
+  created() {
+    this.id = this.$route.query.id;
+    this.getNewsAll();
+  },
+  methods: {
+    getUserRating(num) {
+      if (num >= 0 && num <= 10) {
+        return "LV1";
+      } else if (num > 10 && num <= 50) {
+        return "LV2";
+      } else if (num > 50 && num <= 200) {
+        return "LV3";
+      } else if (num > 200 && num <= 1000) {
+        return "LV4";
+      } else if (num > 1000 && num <= 5000) {
+        return "LV5";
+      } else {
+        return "LV6";
+      }
+    },
+    seePersonList(id) {
+      console.log("点击的数", id);
+      this.$router.push(`/index/user/groupUserList?id=${id}`);
+    },
+    handleSelectionChange() {},
+    handleSwitch(val, id) {
+      //审核
+      var params = {};
+      params["id"] = id;
+      val == 1 ? (params["is_show"] = 0) : (params["is_show"] = 1);
+      this.$api.getBirthday.lockTeam(params).then((res) => {
+        this.$swal("设置成功！", "您已经修改该状态。", "success");
+        this.getNewsAll();
+      });
+    },
+    editUsers(row) {
+      console.log("change", row);
+      this.$store.commit("setUserMsg", row);
+      this.$router.push("/index/user/userEdit");
+    },
+
+    export_user() {
+      this.$fnc.postExcelFile({}, "/api/admin/export/excel_out_user");
+    },
+
+    clear_ewm_all() {
+      this.$swal({
+        title: "您确定要清空全部二维码吗",
+        text: "清空后将无法恢复，请谨慎操作！",
+        type: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#DD6B55",
+        confirmButtonText: "是的，我要删除",
+        cancelButtonText: "容我三思",
+      }).then((willDelete) => {
+        if (willDelete.value) {
+          this.$api.getUser.clear_all_ewm({}).then((res) => {
+            if (res.data.code == 200) {
+              this.getNewsAll();
+            } else {
+              this.$swal(res.data.result, "error");
+            }
+          });
+        }
+      });
+    },
+
+    add() {
+      this.addvisible = true;
+    },
+    isHasImg(pathImg) {
+      var ImgObj = new Image();
+      ImgObj.src = pathImg;
+      if (ImgObj.fileSize > 0 || (ImgObj.width > 0 && ImgObj.height > 0)) {
+        return true;
+      } else {
+        return false;
+      }
+    },
+    getUserSearch(obj) {
+      this.searchAll = obj;
+      this.$router.push(this.$route.path + "?page=" + 1);
+      this.getNewsAll(obj);
+    },
+    getUserInfo(id, cate_id, ti) {
+      let routeData = this.$router.resolve({
+        path: "/index/user/user_info",
+        query: { id: id, cate_id: cate_id, title: ti },
+      });
+      window.open(routeData.href, "_blank");
+    },
+    imgError(item) {
+      if (!item) {
+        return require("@/assets/img/default_head.png");
+      }
+      if (item.indexOf("http") >= 0) {
+        return item;
+      } else if (item.indexOf("api") >= 0) {
+        return item;
+      } else {
+        return "/api/" + item;
+      }
+    },
+    getNewsAll(data) {
+      // this.loading = true;
+      var params = {};
+      data = data || {};
+      params = data;
+      for (var i in params) {
+        if (params[i] == undefined) {
+          params[i] = "";
+        }
+      }
+      params.id = this.id;
+      this.$api.getIMteam.checkRecords(params).then((res) => {
+        if (res.data.code == 200) {
+          this.list = res.data.result;
+        } else {
+          this.$fnc.alertError(res.data.code_desc, res.data.result);
+        }
+        this.loading = false;
+      });
+    },
+    handleSizeChange(val) {
+      var params = this.searchAll;
+      params.page = "";
+      params.page_size = val;
+
+      this.getNewsAll(params);
+      this.pageSize = val;
+      // console.log(`每页 ${val} 条`);
+    },
+    handleCurrentChange(val) {
+      this.$router.push(this.$route.path + "?page=" + val);
+    },
+
+    delSelection() {
+      //删除
+      this.$swal({
+        title: "您确定要删除选中信息吗",
+        text: "删除后将无法恢复，请谨慎操作！",
+        type: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#DD6B55",
+        confirmButtonText: "是的，我要删除",
+        cancelButtonText: "容我三思",
+      }).then((willDelete) => {
+        if (willDelete.value) {
+          var str = "";
+          for (var i in this.multipleSelection) {
+            str += this.multipleSelection[i].id + "@";
+          }
+          str = str.slice(0, -1);
+          var data = { id_str: str };
+          this.$api.getIMteam.checkRecordsDel(data).then((res) => {
+            if (res.data.code == 200) {
+              this.getNewsAll();
+            } else {
+              this.$swal(res.data.result, "error");
+            }
+          });
+        }
+      });
+    },
+    deleteNew(id) {
+      this.$swal({
+        title: "您确定要删除这条信息吗",
+        text: "删除后将无法恢复，请谨慎操作！",
+        type: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#DD6B55",
+        confirmButtonText: "是的，我要删除",
+        cancelButtonText: "容我三思",
+      }).then((willDelete) => {
+        if (willDelete.value) {
+          var data = { id_str: id };
+          this.$api.getIMteam.checkRecordsDel(data).then((res) => {
+            if (res.data.code == 200) {
+              this.$swal("删除成功！", "您已经删除了这条信息。", "success");
+              this.getNewsAll();
+            } else {
+              this.$swal(res.data.result, "error");
+            }
+          });
+        }
+      });
+    },
+
+    reload() {
+      this.getNewsAll(this.searchAll);
+    },
+  },
+  beforeCreate() {},
+  deactivated() {
+    this.searchAll.tid = "";
+  },
+
+  watch: {
+    $route() {
+      var params = this.searchAll;
+      params.page = this.$route.query.page || 1;
+      params.page_size = this.pageSize;
+      this.getNewsAll(params);
+      this.currentPage = Number(this.$route.query.page) || 1;
+    },
+  },
+  computed: {},
+};
+</script>
+<style scoped>
+.find_btn {
+  background: #3a8ee6;
+  border-color: #3a8ee6;
+  font-weight: 400;
+
+  padding: 2px 8px;
+  color: #ffffff;
+  border-radius: 5px;
+  font-size: 12px;
+  cursor: pointer;
+  margin-left: 5px;
+}
+</style>
